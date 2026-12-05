@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block title %}Edit field #{{ record.id }} — {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="card">
+  <h2>Edit Field #{{ record.id }}</h2>
+  <form method="post" action="{{ url_for('edit_field', record_id=record.id) }}">
+    <div class="form-row">
+      <div class="field">
+        <label for="name">Field name</label>
+        <input type="text" id="name" name="name" value="{{ record.name or '' }}" required>
+      </div>
+      <div class="field">
+        <label for="crop">Crop</label>
+        <select id="crop" name="crop">
+          <option value="wheat" {% if record.crop == 'wheat' %}selected{% endif %}>wheat</option>
+          <option value="rice" {% if record.crop == 'rice' %}selected{% endif %}>rice</option>
+          <option value="cotton" {% if record.crop == 'cotton' %}selected{% endif %}>cotton</option>
+          <option value="maize" {% if record.crop == 'maize' %}selected{% endif %}>maize</option>
+          <option value="sugarcane" {% if record.crop == 'sugarcane' %}selected{% endif %}>sugarcane</option>
+          <option value="vegetables" {% if record.crop == 'vegetables' %}selected{% endif %}>vegetables</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="size_acres">Size (acres)</label>
+        <input type="number" id="size_acres" name="size_acres" step="any" min="0" value="{{ record.size_acres }}">
+      </div>
+      <div class="field">
+        <label for="soil_type">Soil type</label>
+        <select id="soil_type" name="soil_type">
+          <option value="loamy" {% if record.soil_type == 'loamy' %}selected{% endif %}>loamy</option>
+          <option value="clay" {% if record.soil_type == 'clay' %}selected{% endif %}>clay</option>
+          <option value="sandy" {% if record.soil_type == 'sandy' %}selected{% endif %}>sandy</option>
+          <option value="silt" {% if record.soil_type == 'silt' %}selected{% endif %}>silt</option>
+        </select>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn" type="submit">Save changes</button>
+      <a class="btn secondary" href="{{ url_for('index') }}">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

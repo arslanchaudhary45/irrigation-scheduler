@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="stats">
+<div class="stat"><div class="label">Fields</div><div class="value">{{ stats.fields }}</div></div><div class="stat"><div class="label">Pending irrigations</div><div class="value">{{ stats.pending }}</div></div><div class="stat"><div class="label">Waterings logged</div><div class="value">{{ stats.waterings }}</div></div><div class="stat"><div class="label">Total water (L)</div><div class="value">{{ stats.total_litres }}</div></div><div class="stat"><div class="label">Next irrigation</div><div class="value">{{ stats.next_due or "—" }}</div></div>
+</div>
+
+
+<div class="card">
+  <h2>Generate a schedule</h2>
+  <p class="help">Rule-based: each crop has a watering interval and a water need per acre
+  (wheat every 14 days, rice every 7, cotton/maize every 10, sugarcane every 12,
+  vegetables every 5). The next watering starts from the last recorded watering.</p>
+  <form method="post" action="{{ url_for('generate') }}">
+    <div class="form-row">
+      <div class="field">
+        <label for="gen_field_id">Field</label>
+        <select id="gen_field_id" name="field_id" required>
+          {% for opt in fields %}
+          <option value="{{ opt.id }}">{{ opt.name }} — {{ opt.crop }} ({{ opt.size_acres }} acres)</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="gen_days">Days ahead</label>
+        <input type="number" id="gen_days" name="days" value="30" step="1" min="1" required>
+      </div>
+    </div>
+    <button class="btn" type="submit">Generate schedule</button>
+  </form>
+</div>
+
+
+<div class="card">
+  <h2>Add a field</h2>
+  <form method="post" action="{{ url_for('add_field') }}">
+    <div class="form-row">
+      <div class="field">
+        <label for="name">Field name</label>
+        <input type="text" id="name" name="name" required>
+      </div>
+      <div class="field">
+        <label for="crop">Crop</label>
+        <select id="crop" name="crop">
+          <option value="wheat" selected>wheat</option>
+          <option value="rice" >rice</option>
+          <option value="cotton" >cotton</option>
+          <option value="maize" >maize</option>
+          <option value="sugarcane" >sugarcane</option>
+          <option value="vegetables" >vegetables</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="size_acres">Size (acres)</label>
+        <input type="number" id="size_acres" name="size_acres" step="any" min="0" required>
+      </div>
+      <div class="field">
+        <label for="soil_type">Soil type</label>
+        <select id="soil_type" name="soil_type">
+          <option value="loamy" selected>loamy</option>
+          <option value="clay" >clay</option>
+          <option value="sandy" >sandy</option>
+          <option value="silt" >silt</option>
+        </select>
+      </div>
+    </div>
+    <button class="btn" type="submit">Add field</button>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Fields</h2>
+  {% if fields %}
+  <table>
+    <thead>
+      <tr><th>#</th><th>Field name</th><th>Crop</th><th>Size (acres)</th><th>Soil type</th><th>Actions</th></tr>
+    </thead>
+    <tbody>
+      {% for r in fields %}
+      <tr><td>{{ r.id }}</td><td>{{ r.name or '&ndash;' }}</td><td>{{ r.crop or '&ndash;' }}</td><td class="num">{{ r.size_acres }}</td><td>{{ r.soil_type or '&ndash;' }}</td>      <td><div class="btn-row"><a class="btn small secondary" href="{{ url_for('edit_field_form', record_id=r.id) }}">Edit</a><form class="inline" method="post" action="{{ url_for('delete_field', record_id=r.id) }}"><button class="btn small danger" type="submit" data-confirm="Delete this field?">Delete</button></form></div></td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="empty">No fields yet. Add the first one above.</p>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2>Add a watering record</h2>
+  <form method="post" action="{{ url_for('add_watering') }}">
+    <div class="form-row">
+      <div class="field">
+        <label for="field_id">Field</label>
+        <select id="field_id" name="field_id" required>
+          {% for opt in fields %}
+          <option value="{{ opt.id }}">{{ opt.name }} (#{{ opt.id }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="date">Date</label>
+        <input type="date" id="date" name="date" required>
+      </div>
+      <div class="field">
+        <label for="litres">Water (litres)</label>
+        <input type="number" id="litres" name="litres" step="any" min="0" required>
+      </div>
+      <div class="field">
+        <label for="method">Method</label>
+        <select id="method" name="method">
+          <option value="flood" selected>flood</option>
+          <option value="drip" >drip</option>
+          <option value="sprinkler" >sprinkler</option>
+          <option value="rain" >rain</option>
+        </select>
+      </div>
+    </div>
+    <button class="btn" type="submit">Add watering record</button>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Watering records</h2>
+  {% if waterings %}
+  <table>
+    <thead>
+      <tr><th>#</th><th>Field</th><th>Date</th><th>Water (litres)</th><th>Method</th><th>Actions</th></tr>
+    </thead>
+    <tbody>
+      {% for r in waterings %}
+      <tr><td>{{ r.id }}</td><td>{{ fields_names.get(r.field_id, r.field_id) }}</td><td>{{ r.date or '&ndash;' }}</td><td class="num">{{ r.litres }}</td><td>{{ r.method or '&ndash;' }}</td>      <td><div class="btn-row"><a class="btn small secondary" href="{{ url_for('edit_watering_form', record_id=r.id) }}">Edit</a><form class="inline" method="post" action="{{ url_for('delete_watering', record_id=r.id) }}"><button class="btn small danger" type="submit" data-confirm="Delete this watering record?">Delete</button></form></div></td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="empty">No waterings yet. Add the first one above.</p>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2>Add a scheduled irrigation</h2>
+  <form method="post" action="{{ url_for('add_schedule') }}">
+    <div class="form-row">
+      <div class="field">
+        <label for="field_id">Field</label>
+        <select id="field_id" name="field_id" required>
+          {% for opt in fields %}
+          <option value="{{ opt.id }}">{{ opt.name }} (#{{ opt.id }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="date">Scheduled date</label>
+        <input type="date" id="date" name="date" required>
+      </div>
+      <div class="field">
+        <label for="litres">Water (litres)</label>
+        <input type="number" id="litres" name="litres" step="any" min="0" required>
+      </div>
+      <div class="field">
+        <label for="status">Status</label>
+        <select id="status" name="status">
+          <option value="pending" selected>pending</option>
+          <option value="done" >done</option>
+          <option value="skipped" >skipped</option>
+        </select>
+      </div>
+    </div>
+    <button class="btn" type="submit">Add scheduled irrigation</button>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Scheduled irrigations</h2>
+  {% if schedules %}
+  <table>
+    <thead>
+      <tr><th>#</th><th>Field</th><th>Scheduled date</th><th>Water (litres)</th><th>Status</th><th></th><th>Actions</th></tr>
+    </thead>
+    <tbody>
+      {% for r in schedules %}
+      <tr><td>{{ r.id }}</td><td>{{ fields_names.get(r.field_id, r.field_id) }}</td><td>{{ r.date or '&ndash;' }}</td><td class="num">{{ r.litres }}</td><td>{{ r.status or '&ndash;' }}</td><td>{% if r.status == "pending" %}<form class="inline" method="post" action="{{ url_for('mark_schedule_done', record_id=r.id) }}"><button class="btn small" type="submit">Mark done</button></form>{% endif %}</td>      <td><div class="btn-row"><a class="btn small secondary" href="{{ url_for('edit_schedule_form', record_id=r.id) }}">Edit</a><form class="inline" method="post" action="{{ url_for('delete_schedule', record_id=r.id) }}"><button class="btn small danger" type="submit" data-confirm="Delete this scheduled irrigation?">Delete</button></form></div></td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="empty">No schedules yet. Add the first one above.</p>
+  {% endif %}
+</div>
+
+{% endblock %}

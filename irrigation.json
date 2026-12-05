@@ -1,0 +1,48 @@
+{
+  "fields": [
+    {
+      "id": 1,
+      "name": "North Field (demo)",
+      "crop": "wheat",
+      "size_acres": 4.0,
+      "soil_type": "loamy",
+      "created": "2026-11-01"
+    },
+    {
+      "id": 2,
+      "name": "South Field (demo)",
+      "crop": "vegetables",
+      "size_acres": 1.5,
+      "soil_type": "sandy",
+      "created": "2026-11-01"
+    }
+  ],
+  "waterings": [
+    {
+      "id": 1,
+      "field_id": 1,
+      "date": "2026-11-20",
+      "litres": 100000.0,
+      "method": "flood",
+      "created": "2026-11-20"
+    }
+  ],
+  "schedules": [
+    {
+      "id": 1,
+      "field_id": 1,
+      "date": "2026-12-04",
+      "litres": 100000.0,
+      "status": "pending",
+      "created": "2026-11-27"
+    },
+    {
+      "id": 2,
+      "field_id": 2,
+      "date": "2026-11-28",
+      "litres": 30000.0,
+      "status": "pending",
+      "created": "2026-11-27"
+    }
+  ]
+}
